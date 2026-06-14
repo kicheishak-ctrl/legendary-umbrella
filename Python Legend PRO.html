@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Python Legend RPG FINAL</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#0b0f1a;
+color:white;
+}
+
+.center{
+height:100vh;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+gap:10px;
+}
+
+input,button{
+padding:10px;
+border-radius:10px;
+border:none;
+font-size:16px;
+}
+
+button{
+background:#1f6feb;
+color:white;
+cursor:pointer;
+}
+
+button:hover{
+background:#3498ff;
+}
+
+#home{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:10px;
+padding:10px;
+}
+
+.node{
+background:#1b2742;
+padding:15px;
+border-radius:10px;
+cursor:pointer;
+text-align:center;
+transition:0.3s;
+}
+
+.node:hover{
+transform:scale(1.05);
+background:#2a3a60;
+}
+
+textarea{
+width:100%;
+min-height:200px;
+background:#0f172a;
+color:white;
+border-radius:10px;
+border:1px solid #333;
+padding:10px;
+font-family:monospace;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="auth" class="center">
+
+<h1>🎮 Python Legend RPG</h1>
+
+<input id="u" placeholder="user @student">
+<input id="p" type="password" placeholder="password">
+
+<button onclick="create()">إنشاء حساب</button>
+<button onclick="login()">دخول</button>
+<button onclick="guest()">ضيف</button>
+
+</div>
+
+<!-- GAME -->
+<div id="game" style="display:none">
+
+<button onclick="home()">🏠 الدروس</button>
+
+<div id="home"></div>
+
+</div>
+
+<script>
+
+/* ================= DB ================= */
+let db = JSON.parse(localStorage.getItem("LEGEND")||"{}");
+let current=null;
+let currentLessonId=null;
+
+function player(){
+return {xp:0,level:1,coins:0,current:1};
+}
+
+let p=player();
+
+/* ================= UTILS ================= */
+function normalize(s){
+return (s||"")
+.toLowerCase()
+.replace(/\s/g,"")
+.replace(/['"`]/g,"");
+}
+
+/* ================= LESSONS ================= */
+
+let lessons = [
+
+/* ================= BEGINNER ================= */
+
+{
+id:1,
+title:"print()",
+task:"اطبع أي نص",
+hint:"استخدم print() لعرض شيء",
+answer:"print"
+},
+
+{
+id:2,
+title:"Variables",
+task:"أنشئ متغير x قيمته 10",
+hint:"x = 10",
+answer:"="
+},
+
+{
+id:3,
+title:"input()",
+task:"خذ اسم المستخدم في متغير",
+hint:"input() تأخذ إدخال",
+answer:"input"
+},
+
+{
+id:4,
+title:"Numbers",
+task:"أنشئ رقم واطبعه",
+hint:"x = 5",
+answer:"x"
+},
+
+{
+id:5,
+title:"Strings",
+task:"أنشئ نص",
+hint:"ضع النص بين quotes",
+answer:"'"
+},
+
+/* ================= BASIC LOGIC ================= */
+
+{
+id:6,
+title:"if statement",
+task:"استخدم شرط if",
+hint:"if شرط",
+answer:"if"
+},
+
+{
+id:7,
+title:"if else",
+task:"استخدم if و else",
+hint:"قرارين",
+answer:"else"
+},
+
+{
+id:8,
+title:"Comparison",
+task:"قارن رقمين",
+hint:"> < ==",
+answer:">"
+},
+
+/* ================= LOOPS ================= */
+
+{
+id:9,
+title:"for loop",
+task:"تكرار باستخدام for",
+hint:"for i in range",
+answer:"for"
+},
+
+{
+id:10,
+title:"while loop",
+task:"حلقة while",
+hint:"while شرط",
+answer:"while"
+},
+
+{
+id:11,
+title:"loop range",
+task:"اطبع 0 إلى 4",
+hint:"range(5)",
+answer:"range"
+},
+
+/* ================= DATA STRUCTURES ================= */
+
+{
+id:12,
+title:"list",
+task:"أنشئ قائمة",
+hint:"[]",
+answer:"["
+},
+
+{
+id:13,
+title:"append",
+task:"أضف عنصر للقائمة",
+hint:"append",
+answer:"append"
+},
+
+{
+id:14,
+title:"index",
+task:"الوصول لعناصر القائمة",
+hint:"list[0]",
+answer:"["
+},
+
+/* ================= FUNCTIONS ================= */
+
+{
+id:15,
+title:"function",
+task:"أنشئ دالة",
+hint:"def",
+answer:"def"
+},
+
+{
+id:16,
+title:"function call",
+task:"استدعاء دالة",
+hint:"اسم الدالة()",
+answer:"("
+},
+
+/* ================= INTERMEDIATE ================= */
+
+{
+id:17,
+title:"math operations",
+task:"اجمع رقمين",
+hint:"+ - * /",
+answer:"+"
+},
+
+{
+id:18,
+title:"input conversion",
+task:"حول إدخال إلى رقم",
+hint:"int()",
+answer:"int"
+},
+
+{
+id:19,
+title:"nested if",
+task:"if داخل if",
+hint:"تداخل",
+answer:"if"
+},
+
+/* ================= ADVANCED ================= */
+
+{
+id:20,
+title:"loop + condition",
+task:"حلقة مع شرط",
+hint:"for + if",
+answer:"for"
+},
+
+{
+id:21,
+title:"sum program",
+task:"اجمع أرقام داخل loop",
+hint:"sum",
+answer:"sum"
+},
+
+{
+id:22,
+title:"counter",
+task:"عد من 1 إلى 10",
+hint:"x += 1",
+answer:"+="
+},
+
+/* ================= PROJECT LEVEL ================= */
+
+{
+id:23,
+title:"Calculator Project",
+task:"آلة حاسبة بسيطة",
+hint:"+, -, *, /",
+answer:"print"
+},
+
+{
+id:24,
+title:"Mini Game",
+task:"لعبة تخمين رقم",
+hint:"random",
+answer:"random"
+},
+
+{
+id:25,
+title:"Final Challenge",
+task:"برنامج كامل باستخدام loops + if",
+hint:"دمج كل شيء",
+answer:"for"
+}
+
+];
+
+/* ================= CREATE ================= */
+function create(){
+let u=document.getElementById("u").value;
+let p1=document.getElementById("p").value;
+
+if(!u.endsWith("@student")){
+alert("يجب @student");
+return;
+}
+
+db[u]={password:p1,data:player()};
+localStorage.setItem("LEGEND",JSON.stringify(db));
+
+alert("تم إنشاء الحساب");
+}
+
+/* ================= LOGIN ================= */
+function login(){
+let u=document.getElementById("u").value;
+let p1=document.getElementById("p").value;
+
+if(!db[u]) return alert("غير موجود");
+if(db[u].password!==p1) return alert("خطأ");
+
+current=u;
+p=Object.assign(player(),db[u].data||{});
+
+start();
+}
+
+/* ================= GUEST ================= */
+function guest(){
+current=null;
+p=player();
+start();
+}
+
+/* ================= START ================= */
+function start(){
+document.getElementById("auth").style.display="none";
+document.getElementById("game").style.display="block";
+home();
+}
+
+/* ================= HOME ================= */
+function home(){
+
+let h=document.getElementById("home");
+h.innerHTML="";
+
+lessons.forEach(l=>{
+
+let locked = l.id > p.current;
+
+let div=document.createElement("div");
+div.className="node";
+div.style.opacity=locked?0.3:1;
+div.style.pointerEvents=locked?"none":"auto";
+
+div.innerHTML=l.title;
+
+div.onclick=()=>openLesson(l);
+
+h.appendChild(div);
+});
+}
+
+/* ================= OPEN ================= */
+function openLesson(l){
+
+currentLessonId=l.id;
+
+document.getElementById("home").innerHTML=`
+
+<h2>${l.title}</h2>
+
+<p>🎯 ${l.task}</p>
+
+<textarea id="codeArea"></textarea>
+
+<br>
+
+<button onclick="check()">تحقق</button>
+<button onclick="home()">رجوع</button>
+
+<p style="color:gold">${getHint(l.title)}</p>
+
+`;
+}
+
+/* ================= HINT ================= */
+function getHint(t){
+
+if(t.includes("print")) return "💡 استخدم print()";
+if(t.includes("Variables")) return "💡 استخدم = لتخزين";
+if(t.includes("input")) return "💡 استخدم input()";
+if(t.includes("if")) return "💡 استخدم شرط if";
+if(t.includes("loop")) return "💡 استخدم for أو while";
+
+return "💡 ركز على الفكرة";
+}
+
+/* ================= CHECK ================= */
+function check(){
+
+let l = lessons.find(x=>x.id===currentLessonId);
+let user = normalize(document.getElementById("codeArea").value);
+
+/* SMART CHECK */
+if(l.title.includes("print") && user.includes("print")) return success();
+if(l.title.includes("Variables") && user.includes("=")) return success();
+if(l.title.includes("input") && user.includes("input")) return success();
+if(l.title.includes("if") && user.includes("if")) return success();
+if(l.title.includes("loops") && (user.includes("for")||user.includes("while"))) return success();
+
+if(user.includes(normalize(l.answer))) return success();
+
+fail();
+}
+
+/* ================= RESULT ================= */
+function success(){
+
+alert("✔ صحيح +50 XP");
+
+p.xp+=50;
+p.coins+=20;
+
+if(p.current===currentLessonId){
+p.current++;
+}
+
+save();
+home();
+}
+
+function fail(){
+alert("❌ حاول مرة أخرى");
+}
+
+/* ================= SAVE ================= */
+function save(){
+if(!current) return;
+db[current].data=p;
+localStorage.setItem("LEGEND",JSON.stringify(db));
+}
+
+</script>
+
+</body>
+</html>
